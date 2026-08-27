@@ -1,0 +1,17 @@
+Features to add to the Project
+1. Real-Time Digital Clock & Exact Timestamp
+	Display a live clock ($HH:MM:SS$) on the kiosk screen.
+2.on time or late status
+3.Date Range Filtering & CSV Export (Payroll Ready)
+	Add Start Date and End Date date pickers.
+	Add an 📥 Export to CSV button that generates a downloadable 	Excel/CSV report for payroll processing.
+4.Departmental Grouping & Filters
+	Filter attendance logs by department (e.g., Engineering, Sales, HR).
+	Show attendance rates per department (e.g., "Engineering: 90% Present 	Today").
+5~~.Check-In vs. Check-Out Logic~~
+	1st scan of the day: Recorded as Check-In.
+	2nd scan of the day: Recorded as Check-Out.
+	Automatically calculates total daily working hours.
+6.HR Manual Override
+Allow HR admins to manually log or edit an employee's attendance record if they forgot to check in or were on field work.
+7. Make gemini make the UX/UI better...the emojis sell you out for using AI 

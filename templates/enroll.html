@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Self-Enrollment</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+        body { 
+            background: #0f172a; 
+            color: #e2e8f0; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center;
+            min-height: 100vh;
+            padding: 30px; 
+        }
+        
+        .enroll-card { 
+            background: #1e293b; 
+            padding: 30px; 
+            border-radius: 12px; 
+            width: 100%;
+            max-width: 620px; 
+            text-align: center; 
+            border: 1px solid #334155; 
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+        }
+
+        h2 { color: #ffffff; font-size: 22px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 6px; }
+        h2 i { color: #10b981; }
+
+        .subtitle { color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
+
+        /* Form Controls */
+        .registration-panel {
+            background: #0f172a;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #334155;
+            text-align: left;
+        }
+
+        .input-group { margin-bottom: 14px; }
+        .input-group:last-child { margin-bottom: 0; }
+        .input-group label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px; font-weight: 500; }
+        
+        select, input[type="text"] {
+            width: 100%;
+            padding: 0 12px;
+            height: 38px;
+            background-color: #1e293b;
+            color: #f8fafc;
+            border: 1px solid #334155;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            box-sizing: border-box;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+
+        select:focus, input[type="text"]:focus {
+            border-color: #10b981;
+        }
+
+        select option {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+
+        /* Camera Feed */
+        .video-wrapper { position: relative; width: 100%; margin-bottom: 18px; border-radius: 8px; overflow: hidden; border: 2px solid #334155; background: #000; }
+        video { 
+            display: block;
+            width: 100%;
+            height: auto;
+            transform: scaleX(-1); /* Mirror camera for natural interaction */
+        }
+
+        /* Guidance Status Box */
+        .status-box { background: #0f172a; padding: 12px 16px; border-radius: 6px; color: #f59e0b; border: 1px solid #334155; font-weight: 500; font-size: 13.5px; margin-bottom: 18px; }
+
+        /* Step Controls */
+        .steps-container { display: flex; justify-content: space-around; margin-bottom: 18px; gap: 10px; }
+        .step-btn { 
+            background: #0f172a; 
+            border: 1px solid #059669; 
+            color: #34d399; 
+            padding: 10px 14px; 
+            height: 42px;
+            border-radius: 6px; 
+            flex: 1; 
+            font-weight: 600; 
+            font-size: 13px;
+            cursor: pointer; 
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .step-btn:hover:not(:disabled) { background: #047857; color: #ffffff; }
+        .step-btn.completed { background: #10b981; color: #ffffff; border-color: #059669; }
+        .step-btn:disabled { opacity: 0.35; cursor: not-allowed; border-color: #334155; color: #64748b; }
+
+        /* Base Button System */
+        .btn-submit { background: #10b981; color: #ffffff; border: 1px solid #059669; padding: 12px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+        .btn-submit:hover:not(:disabled) { background: #059669; }
+        .btn-submit:disabled { background: #334155; border-color: #334155; color: #64748b; cursor: not-allowed; opacity: 0.6; }
+
+        .back-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; color: #94a3b8; text-decoration: none; font-size: 13px; font-weight: 500; transition: color 0.2s; }
+        .back-link:hover { color: #f8fafc; }
+    </style>
+</head>
+<body>
+
+<div class="enroll-card">
+    <h2><i class="fa-solid fa-user-plus"></i> Employee Self-Enrollment</h2>
+    <p class="subtitle">Enter details below and capture 3 pose snapshots.</p>
+
+    <!-- Registration Panel -->
+    <div class="registration-panel">
+        <div class="input-group">
+            <label for="emp-name">Employee Full Name:</label>
+            <input type="text" id="emp-name" class="text-input" placeholder="e.g. David Mensah" required />
+        </div>
+
+        <div class="input-group">
+            <label for="department">Department:</label>
+            <select id="department" name="department" class="form-control" required>
+                <option value="" disabled selected>Loading departments...</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Live Camera -->
+    <div class="video-wrapper">
+        <video id="webcam" autoplay playsinline></video>
+    </div>
+
+    <!-- Status Guidance -->
+    <div id="status-box" class="status-box">Fill in details above, look center, and click Frame 1.</div>
+
+    <!-- Snapshots Step Controls -->
+    <div class="steps-container">
+        <button id="btn-frame-1" onclick="captureFrame(0)" class="step-btn"><i class="fa-solid fa-camera"></i> 1. Front Pose</button>
+        <button id="btn-frame-2" onclick="captureFrame(1)" class="step-btn" disabled><i class="fa-solid fa-camera"></i> 2. Left Pose</button>
+        <button id="btn-frame-3" onclick="captureFrame(2)" class="step-btn" disabled><i class="fa-solid fa-camera"></i> 3. Right Pose</button>
+    </div>
+
+    <!-- Submit Action -->
+    <button id="btn-submit" onclick="submitEnrollment()" class="btn-submit" disabled><i class="fa-solid fa-floppy-disk"></i> Save & Complete Enrollment</button>
+    <br>
+    <a href="/kiosk" class="back-link"><i class="fa-solid fa-arrow-left"></i> Return to Attendance Kiosk</a>
+</div>
+
+<script>
+    const frames = [null, null, null];
+    const instructions = [
+        "Position 1 recorded! Now look slightly to your LEFT and click Pose 2.",
+        "Position 2 recorded! Now look slightly to your RIGHT and click Pose 3.",
+        "All 3 frames captured! Click 'Save & Complete Enrollment' when ready."
+    ];
+
+    // Initialize Camera Stream
+    async function initCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 } } });
+            document.getElementById('webcam').srcObject = stream;
+        } catch (err) {
+            const statusBox = document.getElementById('status-box');
+            statusBox.innerText = "Camera access failed: " + err.message;
+            statusBox.style.color = "#f87171";
+        }
+    }
+
+    // Frame Capture Handler
+    function captureFrame(index) {
+        const name = document.getElementById('emp-name').value.trim();
+        const dept = document.getElementById('department').value;
+
+        if (!name || !dept) {
+            alert("Please enter employee full name and select a department first.");
+            return;
+        }
+
+        const video = document.getElementById('webcam');
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+        
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        
+        // Save base64 string
+        frames[index] = canvas.toDataURL('image/jpeg', 0.9);
+
+        // Update button UI state
+        const currentBtn = document.getElementById(`btn-frame-${index + 1}`);
+        currentBtn.classList.add('completed');
+        currentBtn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Frame ${index + 1} Saved`;
+
+        // Unlock next step
+        if (index < 2) {
+            document.getElementById(`btn-frame-${index + 2}`).disabled = false;
+        } else {
+            document.getElementById('btn-submit').disabled = false;
+        }
+
+        document.getElementById('status-box').innerText = instructions[index];
+    }
+
+    // Submit Registration and Images to API
+    async function submitEnrollment() {
+        const name = document.getElementById('emp-name').value.trim();
+        const dept = document.getElementById('department').value;
+        const statusBox = document.getElementById('status-box');
+
+        if (!name || !dept) {
+            alert("Please enter full name and select a department!");
+            return;
+        }
+
+        statusBox.innerText = "Registering employee and generating facial profile...";
+        statusBox.style.color = "#38bdf8";
+
+        try {
+            const res = await fetch('/employees/register-and-enroll', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: name,
+                    department: dept,
+                    images: frames
+                })
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                statusBox.innerText = `Success! Registered ${data.name} (ID: ${data.id}). Redirecting...`;
+                statusBox.style.color = "#34d399";
+                setTimeout(() => { window.location.href = "/kiosk"; }, 2500);
+            } else {
+                statusBox.innerText = "Error: " + (data.detail || "Registration failed.");
+                statusBox.style.color = "#f87171";
+            }
+        } catch (err) {
+            statusBox.innerText = "Network Error during registration.";
+            statusBox.style.color = "#f87171";
+        }
+    }
+
+    // Initialize on page load
+    window.onload = initCamera;
+
+    // Automatically load departments from backend
+    document.addEventListener("DOMContentLoaded", async () => {
+        const deptSelect = document.getElementById("department");
+        try {
+            const response = await fetch("/api/departments");
+            const departments = await response.json();
+            
+            deptSelect.innerHTML = '<option value="" disabled selected>Select Department</option>';
+            departments.forEach(dept => {
+                const option = document.createElement("option");
+                option.value = dept;
+                option.textContent = dept;
+                deptSelect.appendChild(option);
+            });
+        } catch (err) {
+            console.error("Failed to load departments:", err);
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Kiosk</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+        
+        /* Top Navigation Header */
+        .kiosk-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 30px;
+            background: #1e293b;
+            width: 100%;
+            border-bottom: 1px solid #334155;
+            margin-bottom: 30px;
+        }
+
+        .kiosk-header h2 {
+            margin: 0;
+            font-size: 1.3rem;
+            color: #ffffff;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .kiosk-header h2 i { color: #10b981; }
+
+        .btn-enroll-nav {
+            background: #0f766e;
+            color: #ffffff;
+            border: 1px solid #115e59;
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-weight: 500;
+            font-size: 13px;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 38px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-enroll-nav:hover {
+            background: #115e59;
+        }
+
+        /* Kiosk Card */
+        .kiosk-card { background: #1e293b; padding: 28px; border-radius: 12px; border: 1px solid #334155; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); text-align: center; width: 90%; max-width: 500px; margin-bottom: 30px; }
+        .kiosk-card h2 { margin-top: 0; margin-bottom: 12px; color: #ffffff; font-size: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .kiosk-card h2 i { color: #10b981; }
+
+        #live-clock {
+            font-size: 22px;
+            font-weight: 600;
+            color: #34d399;
+            letter-spacing: 1px;
+            margin-bottom: 18px;
+            background: #0f172a;
+            padding: 8px 18px;
+            border-radius: 6px;
+            display: inline-block;
+            border: 1px solid #334155;
+        }
+
+        .video-container { position: relative; width: 100%; border-radius: 8px; overflow: hidden; background: #000; margin-bottom: 20px; border: 2px solid #334155; min-height: 250px; display: flex; align-items: center; justify-content: center; }
+        video { width: 100%; height: auto; display: block; transform: scaleX(-1); }
+        
+        .btn-scan { background: #10b981; color: white; border: 1px solid #059669; padding: 12px; font-size: 15px; font-weight: 600; border-radius: 6px; cursor: pointer; transition: 0.2s; width: 100%; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-scan:hover { background: #059669; }
+        .btn-scan:disabled { background: #334155; border-color: #334155; color: #64748b; cursor: not-allowed; }
+
+        /* Status Displays */
+        #status-box { margin-top: 20px; padding: 16px; border-radius: 8px; display: none; font-weight: 500; font-size: 15px; line-height: 1.4; text-align: center; }
+        .success { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .error { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+        
+        .action-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+        .tag-in { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .tag-out { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.4); }
+
+        .encouragement-msg { display: block; margin-top: 6px; font-size: 14px; color: #f8fafc; font-weight: 500; }
+        .timestamp-sub { display: block; font-size: 12px; font-weight: normal; margin-top: 6px; opacity: 0.85; color: #94a3b8; }
+
+        .retry-btn { 
+            background: #1e293b; 
+            color: #f8fafc; 
+            border: 1px solid #334155; 
+            padding: 8px 16px; 
+            font-size: 13px; 
+            font-weight: 500; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            margin-top: 12px; 
+            display: inline-flex;
+            align-items: center;
+            gap: 6px; 
+            transition: all 0.2s;
+        }
+        .retry-btn:hover { 
+            background: #334155; 
+        }
+    </style>
+</head>
+<body>
+
+<!-- Kiosk Page Top Navigation -->
+<div class="kiosk-header">
+    <h2><i class="fa-solid fa-desktop"></i> HR Kiosk Terminal</h2>
+    <a href="/enroll" class="btn-enroll-nav"><i class="fa-solid fa-user-plus"></i> Enroll New Employee</a>
+</div>
+
+<div class="kiosk-card">
+    <h2><i class="fa-solid fa-camera"></i> Attendance Terminal</h2>
+    <div id="live-clock">--:--:-- --</div>
+
+    <div class="video-container">
+        <video id="webcam" autoplay playsinline></video>
+    </div>
+
+    <button id="checkin-btn" class="btn-scan" onclick="captureAndScan()"><i class="fa-solid fa-expand"></i> SCAN FACE</button>
+
+    <div id="status-box"></div>
+</div>
+
+<script>
+    const video = document.getElementById('webcam');
+    const statusBox = document.getElementById('status-box');
+    const checkinBtn = document.getElementById('checkin-btn');
+    const clockElement = document.getElementById('live-clock');
+
+    // Web Audio API Context
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    // Sound Synthesizers (No external MP3 files needed)
+    function playChime(type = 'success') {
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
+
+        if (type === 'success') {
+            // Pleasant two-tone chime (E5 -> A5)
+            const now = audioCtx.currentTime;
+            
+            const osc1 = audioCtx.createOscillator();
+            const gain1 = audioCtx.createGain();
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(659.25, now); // E5
+            gain1.gain.setValueAtTime(0.2, now);
+            gain1.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+            osc1.connect(gain1);
+            gain1.connect(audioCtx.destination);
+            osc1.start(now);
+            osc1.stop(now + 0.3);
+
+            const osc2 = audioCtx.createOscillator();
+            const gain2 = audioCtx.createGain();
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(880.00, now + 0.12); // A5
+            gain2.gain.setValueAtTime(0.25, now + 0.12);
+            gain2.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+            osc2.connect(gain2);
+            gain2.connect(audioCtx.destination);
+            osc2.start(now + 0.12);
+            osc2.stop(now + 0.5);
+        } else {
+            // Soft warning alert tone (Low sawtooth pulse)
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(220, now); // A3
+            osc.frequency.setValueAtTime(180, now + 0.15); // Drop frequency
+            
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.35);
+        }
+    }
+
+    // 🔊 Voice Feedback Helper Function
+    function speak(text) {
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel(); // Stops previous overlapping audio
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 1.7;  //  speed
+            utterance.pitch = 1.5; //  pitch
+            window.speechSynthesis.speak(utterance);
+        }
+    }
+
+    function updateClock() {
+        const now = new Date();
+        clockElement.innerText = now.toLocaleTimeString([], { hour12: true });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function initCamera() {
+        statusBox.style.display = 'none';
+        checkinBtn.disabled = false;
+        checkinBtn.innerHTML = '<i class="fa-solid fa-expand"></i> SCAN FACE';
+
+        navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+            .then(stream => {
+                video.srcObject = stream;
+                statusBox.style.display = 'none';
+                checkinBtn.disabled = false;
+            })
+            .catch(err => {
+                checkinBtn.disabled = true;
+                showStatus(`
+                    <i class="fa-solid fa-lock" style="margin-right: 6px;"></i> Camera Access Blocked.<br>
+                    <span style="font-weight: normal; font-size: 13px; color: #94a3b8;">Please allow camera permissions in your browser.</span><br>
+                    <button class="retry-btn" onclick="initCamera()"><i class="fa-solid fa-rotate"></i> Try Camera Again</button>
+                `, false);
+            });
+    }
+
+    initCamera();
+
+   async function captureAndScan() {
+    checkinBtn.disabled = true;
+    checkinBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing Face...';
+    statusBox.style.display = "none";
+
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    canvas.toBlob(async (blob) => {
+        if (!blob) {
+            playChime('error');
+            showStatus('<i class="fa-solid fa-triangle-exclamation"></i> Failed to capture camera image.', false);
+            speak("Failed to capture camera image.");
+            checkinBtn.disabled = false;
+            checkinBtn.innerHTML = '<i class="fa-solid fa-expand"></i> SCAN FACE';
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('photo', blob, 'scan.jpg');
+
+        try {
+            const response = await fetch('/checkin', { method: 'POST', body: formData });
+            const result = await response.json();
+            const timeStr = new Date().toLocaleTimeString([], { hour12: true });
+
+            if (result.status === 'matched') {
+                const isCheckIn = result.event_type === 'check_in';
+                const tagClass = isCheckIn ? 'tag-in' : 'tag-out';
+                const tagIcon = isCheckIn ? 'fa-arrow-right-to-bracket' : 'fa-arrow-right-from-bracket';
+                const tagText = isCheckIn ? 'CHECK-IN RECORDED' : 'CHECK-OUT RECORDED';
+
+                // Dynamic greetings for voice and UI
+                const greetingPrefix = isCheckIn ? 'Welcome' : 'Goodbye';
+                const actionText = isCheckIn ? "Checked in" : "Checked out";
+
+                // 1. Play success chime sound immediately
+                playChime('success');
+
+                // 2. Speak dynamic greeting ("Welcome, Jane..." vs "Goodbye, Jane...")
+                speak(`${greetingPrefix}, ${result.employee_name}. ${actionText} successfully.`);
+
+                // 3. Render status display with dynamic UI greeting
+                showStatus(
+                    `<span class="action-tag ${tagClass}"><i class="fa-solid ${tagIcon}"></i> ${tagText}</span><br>` +
+                    `${greetingPrefix}, <b>${result.employee_name}</b>!<br>` +
+                    `<span class="encouragement-msg">${result.encouragement}</span>` +
+                    `<span class="timestamp-sub">Dept: <b>${result.department}</b> | Time: ${timeStr}</span>`, 
+                    true
+                );
+            } else {
+                // 1. Play error chime
+                playChime('error');
+
+                // 2. Speak failure warning
+                speak("Face not recognized. Please try again.");
+
+                showStatus(
+                    `<i class="fa-solid fa-triangle-exclamation"></i> Unrecognized face.<br><span class="timestamp-sub">Logged at ${timeStr}</span>`, 
+                    false
+                );
+            }
+        } catch (error) {
+            playChime('error');
+            speak("Server error during scan.");
+            showStatus('<i class="fa-solid fa-triangle-exclamation"></i> Server Error during scan.', false);
+        } finally {
+            checkinBtn.disabled = false;
+            checkinBtn.innerHTML = '<i class="fa-solid fa-expand"></i> SCAN FACE';
+        }
+    }, 'image/jpeg', 0.95);
+}
+    function showStatus(messageHtml, isSuccess) {
+        statusBox.innerHTML = messageHtml;
+        statusBox.className = isSuccess ? 'success' : 'error';
+        statusBox.style.display = 'block';
+    }
+
+    let enrollStream = null;
+
+    async function openEnrollModal() {
+        document.getElementById('enrollModal').style.display = 'flex';
+        const video = document.getElementById('enroll-video');
+        try {
+            enrollStream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = enrollStream;
+        } catch (err) {
+            alert("Unable to access camera: " + err.message);
+        }
+    }
+
+    function closeEnrollModal() {
+        if (enrollStream) {
+            enrollStream.getTracks().forEach(track => track.stop());
+        }
+        document.getElementById('enrollModal').style.display = 'none';
+    }
+
+    async function startMultiVectorEnrollment() {
+        const empId = document.getElementById('enroll-emp-id').value;
+        const video = document.getElementById('enroll-video');
+        const statusText = document.getElementById('enroll-status');
+
+        if (!empId) {
+            alert("Please enter an Employee ID first.");
+            return;
+        }
+
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+
+        const capturedFrames = [];
+        const prompts = [
+            "Frame 1/3: Look straight at camera...",
+            "Frame 2/3: Tilt head slightly left...",
+            "Frame 3/3: Tilt head slightly right..."
+        ];
+
+        try {
+            for (let i = 0; i < 3; i++) {
+                statusText.innerText = prompts[i];
+                await new Promise(resolve => setTimeout(resolve, 700));
+
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                capturedFrames.push(canvas.toDataURL('image/jpeg', 0.9));
+            }
+
+            statusText.innerText = "Processing master vector...";
+
+            const res = await fetch('/employees/enroll-multi', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    employee_id: parseInt(empId),
+                    images: capturedFrames
+                })
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                statusText.innerText = "Enrollment Successful!";
+                alert(data.message);
+                closeEnrollModal();
+            } else {
+                statusText.innerText = "Registration Failed";
+                alert("Error: " + data.detail);
+            }
+        } catch (err) {
+            console.error(err);
+            statusText.innerText = "Network Error";
+        }
+    }
+</script>
+
+</body>
+</html>

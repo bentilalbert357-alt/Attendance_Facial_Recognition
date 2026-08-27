@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HR Attendance Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif; }
+        body { background-color: #0f172a; color: #e2e8f0; margin: 0; padding: 30px; }
+        
+        /* Header Layout */
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid #1e293b; padding-bottom: 18px; flex-wrap: wrap; gap: 15px; }
+        h1 { margin: 0; color: #ffffff; font-size: 24px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+        h1 i { color: #10b981; }
+
+        /* Unified Button System */
+        .btn { background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 9px 16px; border-radius: 6px; cursor: pointer; transition: all 0.2s ease; font-weight: 500; font-size: 13px; display: inline-flex; align-items: center; gap: 8px; height: 38px; }
+        .btn:hover { background: #334155; border-color: #475569; }
+        
+        .btn-primary { background: #10b981; color: #ffffff; border: 1px solid #059669; }
+        .btn-primary:hover { background: #059669; }
+        
+        .btn-secondary { background: #0f766e; color: #ffffff; border: 1px solid #115e59; }
+        .btn-secondary:hover { background: #115e59; }
+
+        .btn-export { background: #047857; color: #ffffff; border: 1px solid #059669; }
+        .btn-export:hover { background: #065f46; }
+
+        /* Filter Control Bar */
+        .filter-bar { background: #1e293b; padding: 14px 20px; border-radius: 10px; border: 1px solid #334155; margin-bottom: 25px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .filter-group { display: flex; align-items: center; gap: 8px; }
+        label { font-size: 13px; color: #94a3b8; font-weight: 500; }
+        
+        input[type="date"], select, input[type="text"], input[type="number"], input[type="datetime-local"] { 
+            background: #0f172a; color: #f8fafc; border: 1px solid #334155; padding: 0 12px; border-radius: 6px; font-size: 13px; height: 38px; outline: none; transition: border-color 0.2s;
+        }
+        input[type="date"]:focus, select:focus, input[type="text"]:focus, input[type="number"]:focus, input[type="datetime-local"]:focus {
+            border-color: #10b981;
+        }
+
+        /* Dashboard Grid Layout */
+        .grid-container { display: grid; grid-template-columns: 2fr 1fr; gap: 25px; }
+        @media (max-width: 900px) { .grid-container { grid-template-columns: 1fr; } }
+        
+        .card { background: #1e293b; padding: 22px; border-radius: 12px; border: 1px solid #334155; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        h2 { margin-top: 0; font-size: 17px; font-weight: 600; color: #ffffff; border-bottom: 1px solid #334155; padding-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+        h2 i { color: #10b981; }
+
+        /* Data Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #334155; font-size: 13px; }
+        th { color: #94a3b8; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+        tr:hover td { background-color: rgba(255, 255, 255, 0.02); }
+        
+        /* Badges & Status Indicators */
+        .badge { padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+        .badge-checkin { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge-checkout { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+        .badge-manual { background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(168, 85, 247, 0.3); margin-left: 6px; }
+
+        /* Department Enrolled Staff Cards */
+        .dept-group { margin-bottom: 16px; background: #0f172a; border-radius: 8px; border: 1px solid #334155; overflow: hidden; }
+        .dept-header { background: #1e293b; padding: 12px 16px; font-weight: 600; color: #f8fafc; font-size: 13px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; }
+        .dept-title { display: flex; align-items: center; gap: 8px; }
+        .dept-title i { color: #10b981; }
+        .dept-count { font-size: 12px; color: #94a3b8; font-weight: normal; background: #0f172a; padding: 2px 8px; border-radius: 12px; border: 1px solid #334155; }
+
+        .employee-list { list-style: none; padding: 0; margin: 0; }
+        .employee-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; border-bottom: 1px solid #1e293b; }
+        .employee-item:last-child { border-bottom: none; }
+        .emp-name { font-size: 13px; color: #e2e8f0; font-weight: 500; }
+        
+        .status-present { color: #34d399; font-size: 11px; font-weight: 600; background: rgba(16, 185, 129, 0.12); padding: 3px 8px; border-radius: 4px; border: 1px solid rgba(16, 185, 129, 0.25); display: inline-flex; align-items: center; gap: 5px; }
+        .status-absent { color: #94a3b8; font-size: 11px; background: rgba(255, 255, 255, 0.04); padding: 3px 8px; border-radius: 4px; border: 1px solid #334155; display: inline-flex; align-items: center; gap: 5px; }
+
+        /* Toast Notifications */
+        #toast-container { position: fixed; top: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; }
+        .toast { min-width: 280px; max-width: 360px; padding: 14px 18px; border-radius: 8px; color: #ffffff; font-size: 0.9rem; font-weight: 500; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: space-between; animation: slideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .toast-success { background-color: #1e293b; border-left: 5px solid #10b981; }
+        .toast-error { background-color: #1e293b; border-left: 5px solid #ef4444; }
+
+        @keyframes slideIn {
+            from { transform: translateX(110%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Floating notification container -->
+    <div id="toast-container"></div>
+
+    <div class="header">
+        <h1><i class="fa-solid fa-clipboard-list"></i> HR Attendance Dashboard</h1>
+        <div>
+            <span style="color: #94a3b8; margin-right: 15px; font-size: 13px;"><i class="fa-solid fa-arrows-rotate fa-spin" style="font-size: 11px; margin-right: 4px;"></i> Live Auto-Refresh (5s)</span>
+            <button class="btn" onclick="loadDashboardData()"><i class="fa-solid fa-rotate"></i> Manual Refresh</button>
+        </div>
+    </div>
+
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label for="start-date">Start Date:</label>
+            <input 
+                type="date" 
+                id="start-date" 
+                onchange="applyFilters()" 
+                onclick="this.showPicker()" 
+                style="color-scheme: dark; cursor: pointer;"
+            >
+        </div>
+        <div class="filter-group">
+            <label for="end-date">End Date:</label>
+            <input 
+                type="date" 
+                id="end-date" 
+                onchange="applyFilters()" 
+                onclick="this.showPicker()" 
+                style="color-scheme: dark; cursor: pointer;"
+            >
+        </div>
+        <button class="btn btn-primary" onclick="applyFilters()"><i class="fa-solid fa-filter"></i> Filter Logs</button>
+        <button class="btn" onclick="clearFilters()" style="font-size: 12px;"><i class="fa-solid fa-xmark"></i> Clear</button>
+        <button class="btn btn-export" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i> Export CSV</button>
+        <button class="btn btn-secondary" onclick="openManualModal()"><i class="fa-solid fa-pen-to-square"></i> Manual Log</button>
+    </div>
+
+    <div class="grid-container">
+        <!-- LEFT COLUMN: Live Check-in Logs -->
+        <div class="card">
+            <h2><i class="fa-regular fa-clock"></i> Recent Check-In Logs</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Employee Name</th>
+                        <th>Department</th>
+                        <th>Scan Type</th>
+                        <th>Daily Work Hours</th>
+                    </tr>
+                </thead>
+                <tbody id="attendance-tbody">
+                    <tr><td colspan="5" style="color: #64748b; text-align: center;">Loading attendance data...</td></tr>
+                </tbody>
+            </table>
+
+            <!-- PAGINATION CONTROLS -->
+            <div class="pagination-bar" style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px; font-size: 13px; color: #94a3b8;">
+                <span id="page-info">Showing 0–0 of 0 logs</span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                    <button id="prev-btn" class="btn" onclick="changePage(-1)" style="padding: 4px 12px; height: 30px; font-size: 12px;"><i class="fa-solid fa-chevron-left"></i> Previous</button>
+                    <span id="page-number" style="font-weight: 600; color: #f8fafc; padding: 0 6px;">Page 1 of 1</span>
+                    <button id="next-btn" class="btn" onclick="changePage(1)" style="padding: 4px 12px; height: 30px; font-size: 12px;">Next <i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Enrolled Staff Grouped by Department -->
+        <div class="card">
+            <h2><i class="fa-solid fa-building"></i> Enrolled Staff by Department</h2>
+            <div id="department-container">
+                <p style="color: #64748b;">Loading employees...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            const iconClass = type === 'success' ? 'fa-circle-check' : 'fa-circle-exclamation';
+            toast.innerHTML = `<span><i class="fa-solid ${iconClass}" style="margin-right: 8px;"></i>${message}</span>`;
+            
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                toast.style.transition = 'all 0.3s ease-in-out';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        let allAttendanceLogs = [];
+        let currentPage = 1;
+        const pageSize = 15;
+
+        async function loadAttendance() {
+            try {
+                const res = await fetch('/attendance');
+                allAttendanceLogs = await res.json();
+                renderAttendanceTable();
+            } catch (err) {
+                console.error("Failed to load attendance:", err);
+                document.getElementById('attendance-tbody').innerHTML = '<tr><td colspan="5" style="color: #f87171; text-align: center;">Error loading logs.</td></tr>';
+            }
+        }
+
+        function renderAttendanceTable() {
+            const tbody = document.getElementById('attendance-tbody');
+            const startDateVal = document.getElementById('start-date')?.value;
+            const endDateVal = document.getElementById('end-date')?.value;
+
+            let filteredLogs = allAttendanceLogs.filter(log => {
+                if (!log.timestamp) return true;
+                const logDate = new Date(log.timestamp);
+                
+                if (startDateVal) {
+                    const start = new Date(startDateVal + 'T00:00:00');
+                    if (logDate < start) return false;
+                }
+                if (endDateVal) {
+                    const end = new Date(endDateVal + 'T23:59:59');
+                    if (logDate > end) return false;
+                }
+                return true;
+            });
+
+            const totalRecords = filteredLogs.length;
+            const totalPages = Math.ceil(totalRecords / pageSize) || 1;
+
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            if (totalRecords === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="color: #64748b; text-align: center;">No check-in logs match your criteria.</td></tr>';
+                document.getElementById('page-info').textContent = 'Showing 0 of 0 logs';
+                document.getElementById('page-number').textContent = 'Page 1 of 1';
+                document.getElementById('prev-btn').disabled = true;
+                document.getElementById('next-btn').disabled = true;
+                return;
+            }
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, totalRecords);
+            const pageData = filteredLogs.slice(startIndex, endIndex);
+
+            tbody.innerHTML = pageData.map(log => {
+                const time = new Date(log.timestamp).toLocaleString();
+                const isMatched = log.status === 'matched';
+                const isManual = log.status === 'manual_override';
+                const isValidRecord = isMatched || isManual;
+                
+                // --- WORK HOURS FORMATTING ---
+                let workHoursDisplay = '<span style="color: #64748b;">--</span>';
+                if (log.work_hours !== null && log.work_hours !== undefined) {
+                    let rawVal = log.work_hours;
+
+                    if (typeof rawVal === 'string' && (rawVal.includes('h') || rawVal.includes('m'))) {
+                        workHoursDisplay = rawVal;
+                    } else {
+                        let floatVal = parseFloat(rawVal);
+                        if (!isNaN(floatVal) && floatVal > 0) {
+                            let totalMins = Math.round(floatVal * 60);
+                            let h = Math.floor(totalMins / 60);
+                            let m = totalMins % 60;
+                            workHoursDisplay = h > 0 ? `${h}h ${m}m` : `${m}m`;
+                        }
+                    }
+                }
+
+                // --- DECLARE TYPE BADGE BEFORE USING IT BELOW ---
+                let typeBadge = '-';
+                if (log.event_type) {
+                    const isCheckIn = log.event_type === 'check_in';
+                    const badgeClass = isCheckIn ? 'badge-checkin' : 'badge-checkout';
+                    const badgeText = isCheckIn ? 'Check-In' : 'Check-Out';
+                    
+                    typeBadge = `<span class="badge ${badgeClass}">${badgeText}</span>`;
+                    
+                    if (isManual) {
+                        typeBadge += `<span class="badge badge-manual">Manual</span>`;
+                    }
+                }
+
+                return `
+                    <tr>
+                        <td style="color: #94a3b8; font-size: 13px;">${time}</td>
+                        <td style="font-weight: 600; color: ${isValidRecord ? '#f8fafc' : '#f87171'};">
+                            ${log.employee_name || 'Unrecognized Face'}
+                        </td>
+                        <td style="color: #cbd5e1; font-size: 13px;">${log.department || 'N/A'}</td>
+                        <td>${typeBadge}</td>
+                        <td style="color: #34d399; font-weight: 600;">${workHoursDisplay}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('page-info').textContent = `Showing ${startIndex + 1}–${endIndex} of ${totalRecords} logs`;
+            document.getElementById('page-number').textContent = `Page ${currentPage} of ${totalPages}`;
+            
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            
+            if (prevBtn && nextBtn) {
+                prevBtn.disabled = currentPage === 1;
+                nextBtn.disabled = currentPage === totalPages;
+                prevBtn.style.opacity = currentPage === 1 ? '0.4' : '1';
+                nextBtn.style.opacity = currentPage === totalPages ? '0.4' : '1';
+            }
+        }
+
+        function changePage(delta) {
+            currentPage += delta;
+            renderAttendanceTable();
+        }
+
+        function applyFilters() {
+            currentPage = 1;
+            renderAttendanceTable();
+        }
+
+        function clearFilters() {
+            if (document.getElementById('start-date')) document.getElementById('start-date').value = '';
+            if (document.getElementById('end-date')) document.getElementById('end-date').value = '';
+            currentPage = 1;
+            renderAttendanceTable();
+        }
+
+        async function loadEmployees() {
+            try {
+                const res = await fetch('/employees');
+                const employees = await res.json();
+                const container = document.getElementById('department-container');
+
+                if (!employees || employees.length === 0) {
+                    container.innerHTML = '<p style="color: #64748b;">No employees enrolled yet.</p>';
+                    return;
+                }
+
+                const grouped = employees.reduce((acc, emp) => {
+                    const dept = emp.department || emp.dept || 'General';
+                    if (!acc[dept]) acc[dept] = [];
+                    acc[dept].push(emp);
+                    return acc;
+                }, {});
+
+                let html = '';
+                for (const [dept, staff] of Object.entries(grouped)) {
+                    const presentCount = staff.filter(e => e.is_present === true || e.is_present === 1 || e.is_present === "true").length;
+                    
+                    html += `
+                        <div class="dept-group">
+                            <div class="dept-header">
+                                <span class="dept-title"><i class="fa-regular fa-folder-open"></i> ${dept}</span>
+                                <span class="dept-count">${presentCount}/${staff.length} Present</span>
+                            </div>
+                            <ul class="employee-list">
+                                ${staff.map(emp => {
+                                    const empName = emp.name || emp.full_name || emp.employee_name || 'Unnamed Employee';
+                                    const isPresent = emp.is_present === true || emp.is_present === 1 || emp.is_present === "true";
+                                    return `
+                                        <li class="employee-item">
+                                            <span class="emp-name">${empName}</span>
+                                            ${isPresent 
+                                                ? '<span class="status-present"><i class="fa-solid fa-circle" style="font-size: 7px;"></i> Present</span>' 
+                                                : '<span class="status-absent"><i class="fa-regular fa-circle" style="font-size: 7px;"></i> Absent</span>'
+                                            }
+                                        </li>
+                                    `;
+                                }).join('')}
+                            </ul>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML = html;
+            } catch (err) {
+                console.error("Failed to load employees:", err);
+            }
+        }
+
+        function exportCSV() {
+            const startDate = document.getElementById('start-date')?.value || '';
+            const endDate = document.getElementById('end-date')?.value || '';
+
+            let url = '/attendance/export?';
+            if (startDate) url += `start_date=${startDate}&`;
+            if (endDate) url += `end_date=${endDate}`;
+
+            window.location.href = url;
+        }
+
+        function loadDashboardData() {
+            loadAttendance();
+            loadEmployees();
+        }
+
+        loadDashboardData();
+        setInterval(loadDashboardData, 5000);
+
+        async function openManualModal() {
+            try {
+                const res = await fetch('/employees');
+                const employees = await res.json();
+                const select = document.getElementById('manual-emp-select');
+                
+                select.innerHTML = employees.map(e => `<option value="${e.id}">${e.name} (${e.department || 'General'})</option>`).join('');
+                
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                document.getElementById('manual-timestamp').value = now.toISOString().slice(0, 16);
+                
+                document.getElementById('manual-modal').style.display = 'flex';
+            } catch (err) {
+                showToast("Failed to load employee list.", "error");
+            }
+        }
+
+        function closeManualModal() {
+            document.getElementById('manual-modal').style.display = 'none';
+        }
+
+        async function submitManualLog() {
+            const payload = {
+                employee_id: parseInt(document.getElementById('manual-emp-select').value),
+                event_type: document.getElementById('manual-event-type').value,
+                timestamp: new Date(document.getElementById('manual-timestamp').value).toISOString(),
+                work_hours: parseFloat(document.getElementById('manual-work-hours').value) || null,
+                notes: document.getElementById('manual-notes').value || "HR Override"
+            };
+
+            try {
+                const res = await fetch('/attendance/manual', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    showToast("Manual log submitted successfully!", "success");
+                    closeManualModal();
+                    loadDashboardData();
+                } else {
+                    const err = await res.json();
+                    showToast(err.detail || "Failed to submit override", "error");
+                }
+            } catch (err) {
+                console.error("Manual override submit failed:", err);
+                showToast("Network error. Please try again.", "error");
+            }
+        }
+
+        // Add this helper function inside your <script> tag in dashboard.html
+        function formatWorkHours(hoursValue) {
+            if (!hoursValue || hoursValue === "0m") return "0m";
+            if (typeof hoursValue === "string" && hoursValue.includes("m")) return hoursValue;
+
+            const decimalVal = parseFloat(hoursValue);
+            if (isNaN(decimalVal)) return hoursValue;
+
+            const totalMinutes = Math.round(decimalVal * 60);
+            const hrs = Math.floor(totalMinutes / 60);
+            const mins = totalMinutes % 60;
+
+            return hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+        }
+
+// Update your table row rendering (where log.work_hours is used):
+// Example:
+// <td>${formatWorkHours(log.work_hours)}</td>
+    </script>
+
+    <!-- MANUAL OVERRIDE MODAL -->
+    <div id="manual-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.8); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(4px);">
+        <div style="background: #1e293b; padding: 25px; border-radius: 12px; width: 420px; border: 1px solid #334155; color: #f8fafc; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);">
+            <h3 style="margin-top: 0; display: flex; align-items: center; gap: 8px; font-size: 18px;"><i class="fa-solid fa-pen-to-square" style="color: #10b981;"></i> HR Manual Attendance Override</h3>
+            
+            <label style="display: block; font-size: 13px; margin: 12px 0 4px; color: #94a3b8;">Select Employee:</label>
+            <select id="manual-emp-select" style="width: 100%;"></select>
+
+            <label style="display: block; font-size: 13px; margin: 12px 0 4px; color: #94a3b8;">Event Type:</label>
+            <select id="manual-event-type" style="width: 100%;">
+                <option value="check_in">Check-In</option>
+                <option value="check_out">Check-Out</option>
+            </select>
+
+            <label style="display: block; font-size: 13px; margin: 12px 0 4px; color: #94a3b8;">Date & Time:</label>
+            <input type="datetime-local" id="manual-timestamp" onclick="this.showPicker()" style="color-scheme: dark; width: 100%; box-sizing: border-box;">
+
+            <label style="display: block; font-size: 13px; margin: 12px 0 4px; color: #94a3b8;">Work Hours (Optional for Check-Out):</label>
+            <input type="number" step="0.1" id="manual-work-hours" placeholder="e.g. 8.0" style="width: 100%; box-sizing: border-box;">
+
+            <label style="display: block; font-size: 13px; margin: 12px 0 4px; color: #94a3b8;">Reason / Notes:</label>
+            <input type="text" id="manual-notes" placeholder="e.g. Field work, forgot card" style="width: 100%; box-sizing: border-box;">
+
+            <div style="display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end;">
+                <button onclick="closeManualModal()" class="btn">Cancel</button>
+                <button onclick="submitManualLog()" class="btn btn-primary">Save Log</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
