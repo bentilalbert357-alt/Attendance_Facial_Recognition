@@ -2,6 +2,11 @@
 
 An automated HR kiosk terminal and backend API server built with FastAPI, DeepFace, OpenCV, and browser Web APIs. It features multi-vector facial recognition, real-time Web Audio chime feedback, voice announcements, and dynamic employee check-in/out tracking.
 
+## Demo Preview
+
+![Kiosk Interface Screenshot](kiosk-preview.png)
+> *Facial recognition attendance terminal featuring real-time WebRTC camera feed, dynamic status tags, audio chimes, and TTS greetings.*
+
 ## Features
 
 - **Facial Recognition Engine:** Powered by DeepFace vector embeddings and OpenCV for high-accuracy face matching.
